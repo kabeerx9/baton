@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
 import {
+  assignedToYouMessage,
   digestMessage,
   unblockedMessage,
   waitingOnYouMessage,
@@ -125,4 +126,27 @@ describe("slack messages", () => {
       ).toBe("Welcome to *Team* on Baton! Open your board: <https://t/b>");
     },
   );
+
+  it("names who assigned the task and links it", () => {
+    expect(assignedToYouMessage({ actorName: "Kabeer", task: api })).toBe(
+      "*Kabeer assigned you API-3*\n<https://t/api-3|API-3 Return points>",
+    );
+  });
+
+  it("escapes the assigner's name and the task title", () => {
+    expect(
+      assignedToYouMessage({
+        actorName: "<!channel> & co",
+        task: { ...api, title: "Fix <script> & co" },
+      }),
+    ).toBe(
+      "*&lt;!channel&gt; &amp; co assigned you API-3*\n<https://t/api-3|API-3 Fix &lt;script&gt; &amp; co>",
+    );
+  });
+
+  it.each([null, "  "])("says only that a task is new for %j", (actorName) => {
+    expect(assignedToYouMessage({ actorName, task: api })).toBe(
+      "*You have a new task: API-3*\n<https://t/api-3|API-3 Return points>",
+    );
+  });
 });

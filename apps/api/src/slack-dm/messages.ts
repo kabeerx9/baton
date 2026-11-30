@@ -98,6 +98,21 @@ export function workspaceWelcomeMessage({
   return `*${hello}*\n*${escape(workspaceName)}* is ready. Open your board: <${boardUrl}>`;
 }
 
+/** Someone gave you a task. With no known actor, it says only that it is new. */
+export function assignedToYouMessage({
+  actorName,
+  task,
+}: {
+  actorName: string | null;
+  task: TaskRef;
+}) {
+  const who = actorName?.trim();
+  const headline = who
+    ? `${escape(who)} assigned you ${escape(task.key)}`
+    : `You have a new task: ${escape(task.key)}`;
+  return `*${headline}*\n${link(task)}`;
+}
+
 export function testMessage() {
-  return "*The tracker can reach you here.*\nYou will get a message when someone waits on your task, and when a task that blocks yours is done.";
+  return "*The tracker can reach you here.*\nYou will get a message when someone gives you a task, when someone waits on your task, and when a task that blocks yours is done.";
 }

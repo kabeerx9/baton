@@ -420,6 +420,7 @@ Optional. Set `SLACK_BOT_TOKEN` to turn them on; see `.env.sample`. Code: `apps/
 
 | Message | Sent to | When |
 | --- | --- | --- |
+| "X assigned you T-5" | The task's new owner | A task is created with an owner, or its owner changes. Not when you assign yourself, the task is done, or an import or GitHub sync set the owner with no person. Sent before "X is waiting on you". |
 | "X is waiting on you" | The owner of the blocking task | A task is linked as blocked by theirs, or a blocking task is reassigned to them |
 | "You can continue" | The owner of the blocked task | A task that blocked theirs is finished |
 | "Waiting on you: N tasks" | Each person whose open tasks block open work | Each weekday at `SLACK_DIGEST_TIME` in the person's time zone, only if the list is not empty |

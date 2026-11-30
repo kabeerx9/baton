@@ -3,6 +3,7 @@ import db from "../database";
 import { userTable } from "../database/schema";
 import { subscribeToEvent } from "../events";
 import { slackConfig } from "./config";
+import { fromAssigneeChanged, fromTaskCreated } from "./assigned-decision";
 import { loadJoinFacts } from "./join-facts";
 import {
   unblockedMessage,
@@ -10,6 +11,7 @@ import {
   welcomeMessage,
   workspaceWelcomeMessage,
 } from "./messages";
+import { sendAssignedDm } from "./send-assigned-dm";
 import { sendDm } from "./send-dm";
 import { blockedBy, loadTasks, openBlockersOf } from "./task-facts";
 
@@ -82,16 +84,32 @@ subscribeToEvent<{ taskId: string; userId?: string | null }>(
 );
 
 /**
- * A task that blocks open work got a new owner. They did not see the first
- * "waiting on you" message, so they get it now.
+ * "X assigned you T-5": a task was created with an owner. One message per
+ * task, so each task under a feature tells its own owner.
+ */
+subscribeToEvent<Parameters<typeof fromTaskCreated>[0]>(
+  "task.created",
+  async (event) => {
+    const config = slackConfig();
+    if (!config) return;
+    await sendAssignedDm(fromTaskCreated(event), config);
+  },
+);
+
+/**
+ * A task got a new owner. First "X assigned you T-5". Then, if the task
+ * blocks open work, the "waiting on you" message they did not see before.
+ * One handler, so the two arrive in that order.
  */
 subscribeToEvent<{
   taskId: string;
   newAssigneeId?: string | null;
   userId?: string | null;
+  sourceIntegrationId?: string;
 }>("task.assignee_changed", async (event) => {
   const config = slackConfig();
   if (!config || !event.newAssigneeId) return;
+  await sendAssignedDm(fromAssigneeChanged(event), config);
   if (event.newAssigneeId === event.userId) return;
 
   const blockedIds = await blockedBy(event.taskId);
